@@ -12,6 +12,8 @@ class Event extends Model
 
     protected $table = 'events';
     protected $primaryKey = 'event_ID';
+    public $incrementing = true;
+    protected $keyType = 'int';
 
     protected $fillable = [
         'type_of_event',
@@ -29,8 +31,14 @@ class Event extends Model
         'event_date' => 'date',
     ];
 
+    public function getRouteKeyName()
+    {
+        return 'event_ID';
+    }
+
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by');
+        // ⚠️ ដូរពី User::class មកជា Admin::class វិញ ដើម្បីឱ្យវាស្គាល់តារាង admins របស់ Admin Guard
+        return $this->belongsTo(Admin::class, 'created_by');
     }
 }

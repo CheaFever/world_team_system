@@ -62,11 +62,39 @@ Route::resource('meeting-sunday', MeetingSundayController::class);
 
 use App\Http\Controllers\EventController;
 
-// ជម្រើសទី ១៖ ប្រើប្រាស់ Route Resource (បង្កើត routes ទាំងអស់៖ index, create, store, show, edit, update, destroy តែម្ដង)
-Route::resource('events', EventController::class);
+Route::middleware(['auth:admin'])->prefix('admin')->name('admin.')->group(function () {
+    // Route ផ្សេងៗរបស់ admin របស់អ្នក (ឧ. Dashboard, Students, Dorm Groups ជាដើម)
 
-// (ប្រសិនបើចង់ការពារដោយ Login អាចប្រើ middleware auth):
-// Route::middleware(['auth'])->group(function () {
-//     Route::resource('events', EventController::class);
-// });
+    // Route Resource សម្រាប់ Events (បង្កើត URLs ទាំងអស់ដូចជា /admin/events, /admin/events/{event}, ฯลฯ)
+    Route::resource('events', EventController::class);
+});
+use App\Http\Controllers\MeetingMondayWednesdayController;
 
+Route::middleware(['auth:admin'])->group(function () {
+    // Meeting Monday to Wednesday Routes
+    Route::get('/meeting-monday-wednesday', [MeetingMondayWednesdayController::class, 'index'])->name('meeting-mw.index');
+    Route::post('/meeting-monday-wednesday', [MeetingMondayWednesdayController::class, 'store'])->name('meeting-mw.store');
+    Route::put('/meeting-monday-wednesday/{id}', [MeetingMondayWednesdayController::class, 'update'])->name('meeting-mw.update');
+    Route::delete('/meeting-monday-wednesday/{id}', [MeetingMondayWednesdayController::class, 'destroy'])->name('meeting-mw.destroy');
+    Route::put('/meeting-monday-wednesday/students/{student}/attendance', [MeetingMondayWednesdayController::class, 'updateStudentAttendance'])->name('meeting-mw.attendance');
+});
+use App\Http\Controllers\MeetingSatSundayController;
+
+Route::middleware(['auth:admin'])->group(function () {
+    Route::resource('meeting-sat-sunday', MeetingSatSundayController::class)->parameters(['meeting-sat-sunday' => 'id']);
+    Route::put('meeting-sat-sunday/students/{student}/attendance', [MeetingSatSundayController::class, 'updateStudentAttendance'])->name('meeting-sat-sunday.attendance');
+});
+
+// ១. Route បង្ហាញ Form Register
+Route::get('/register-student', [StudentController::class, 'publicCreate'])->name('student.public.create');
+
+// ២. Route សម្រាប់បញ្ជូនទិន្នន័យទៅរក្សាទុកក្នុង Database
+Route::post('/register-student', [StudentController::class, 'publicStore'])->name('student.public.store');
+
+// ៣. Route បង្ហាញទំព័រ Welcome និងព័ត៌មានសិស្សដែលទើបចុះឈ្មោះរួច
+Route::get('/register-student/success/{student}', [StudentController::class, 'publicSuccess'])->name('student.public.success');
+// ៤. Route បង្ហាញ Form កែប្រែព័ត៌មានចុះឈ្មោះ
+Route::get('/register-student/{student}/edit', [StudentController::class, 'publicEdit'])->name('student.public.edit');
+
+// ៥. Route រក្សាទុកទិន្នន័យដែលបានកែប្រែ
+Route::put('/register-student/{student}', [StudentController::class, 'publicUpdate'])->name('student.public.update');

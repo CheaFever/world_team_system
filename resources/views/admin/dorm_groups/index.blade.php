@@ -139,13 +139,13 @@
         </a>
 
         <!-- Meeting of Monday to Wednesday -->
-        <a href="#" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
+        <a href="{{ route('meeting-mw.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
           <i class="fa-regular fa-calendar-days w-4 text-center"></i>
           <span>Meeting of Monday to Wednesday</span>
         </a>
 
         <!-- Meeting of Saturday & Sunday -->
-        <a href="#" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
+        <a href="{{ route('meeting-sat-sunday.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
           <i class="fa-regular fa-calendar-check w-4 text-center"></i>
           <span>Meeting of Saturday & Sunday</span>
         </a>

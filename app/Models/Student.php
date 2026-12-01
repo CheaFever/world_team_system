@@ -22,6 +22,17 @@ class Student extends Model
         'full_time',
         'absent',
         'permission',
+        
+        // --- សម្រាប់ Mon-Wed Meeting ---
+        'mw_full_time',
+        'mw_absent',
+        'mw_permission',
+        
+        // --- បន្ថែមថ្មី សម្រាប់ Saturday & Sunday Meeting ---
+        'sat_sun_full_time',
+        'sat_sun_absent',
+        'sat_sun_permission',
+        
         'email',
         'family',
         'have_sibling',
@@ -40,6 +51,16 @@ class Student extends Model
         'full_time' => 'integer',
         'absent' => 'integer',
         'permission' => 'integer',
+        
+        // --- Casts សម្រាប់ Mon-Wed Meeting ---
+        'mw_full_time' => 'integer',
+        'mw_absent' => 'integer',
+        'mw_permission' => 'integer',
+        
+        // --- បន្ថែមថ្មី Casts សម្រាប់ Saturday & Sunday Meeting ---
+        'sat_sun_full_time' => 'integer',
+        'sat_sun_absent' => 'integer',
+        'sat_sun_permission' => 'integer',
     ];
 
     // Each student belongs to one dorm group

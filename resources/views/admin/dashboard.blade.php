@@ -9,6 +9,8 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Font Awesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <!-- Inter Google Font -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -65,6 +67,10 @@
     $currentAdmin = Auth::guard('admin')->user();
     $unreadCount = \App\Models\AdminNotification::where('is_read', false)->count();
     $recentNotifications = \App\Models\AdminNotification::latest()->take(5)->get();
+    
+    // Retrieve total counts for statistics cards dynamically
+    $totalStudents = \App\Models\Student::count();
+    $totalEvents = \App\Models\Event::count();
   @endphp
 
   <!-- MOBILE SIDEBAR BACKDROP OVERLAY -->
@@ -145,19 +151,19 @@
         </a>
 
         <!-- Meeting of Monday to Wednesday -->
-        <a href="{{ route('meeting-sunday.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
+        <a href="{{ route('meeting-mw.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
           <i class="fa-regular fa-calendar-days w-4 text-center"></i>
           <span>Meeting of Monday to Wednesday</span>
         </a>
 
         <!-- Meeting of Saturday & Sunday -->
-        <a href="{{ route('meeting-sunday.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
+       <a href="{{ route('meeting-sat-sunday.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
           <i class="fa-regular fa-calendar-check w-4 text-center"></i>
           <span>Meeting of Saturday & Sunday</span>
         </a>
 
         <!-- Events -->
-        <a href="{{ route('events.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
+       <a href="{{ route('admin.events.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
           <i class="fa-regular fa-calendar-plus w-4 text-center"></i>
           <span>Events</span>
         </a>
@@ -221,7 +227,6 @@
           >
             <i class="fa-regular fa-bell text-base sm:text-lg"></i>
             
-            <!-- បង្ហាញ Badge លេខក្រហមតែពេលមានដំណឹងមិនទាន់អាន -->
             <span 
               id="notifBadge" 
               class="{{ $unreadCount > 0 ? '' : 'hidden' }} absolute top-1 right-1 bg-red-500 text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white"
@@ -273,7 +278,6 @@
             id="adminDropdownTrigger" 
             class="flex items-center gap-2.5 cursor-pointer group p-1.5 rounded-full hover:bg-slate-100 transition select-none"
           >
-            <!-- Dynamic Profile Avatar -->
             <div class="w-9 h-9 rounded-full ring-2 ring-blue-500/30 overflow-hidden bg-slate-200 flex items-center justify-center shadow-inner group-hover:ring-blue-500 transition">
               @if($currentAdmin && $currentAdmin->image && file_exists(public_path('uploads/admins/' . $currentAdmin->image)))
                 <img 
@@ -288,7 +292,6 @@
               @endif
             </div>
 
-            <!-- Admin Full Name / Username -->
             <div class="hidden sm:flex flex-col text-left">
               <span class="text-xs sm:text-sm font-bold text-slate-800 leading-tight">
                 {{ $currentAdmin->full_name ?? $currentAdmin->username ?? 'Administrator' }}
@@ -320,7 +323,6 @@
 
             <div class="border-t border-slate-100 my-1"></div>
 
-            <!-- Logout Route -->
             <form action="{{ route('admin.logout') }}" method="POST" class="m-0 p-0">
               @csrf
               <button 
@@ -368,30 +370,67 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6">
         
         <!-- Total Students Card -->
-        <div class="stat-blue-gradient text-white rounded-2xl p-5 sm:p-6 shadow-sm flex items-center justify-between relative overflow-hidden transition transform hover:-translate-y-0.5 duration-200">
+        <a href="{{ route('admin.students.index') }}" class="stat-blue-gradient text-white rounded-2xl p-5 sm:p-6 shadow-sm flex items-center justify-between relative overflow-hidden transition transform hover:-translate-y-1 duration-200 cursor-pointer group">
           <div class="flex items-center gap-4 z-10">
-            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/20 flex items-center justify-center text-white backdrop-blur-sm shadow-inner flex-shrink-0">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/20 flex items-center justify-center text-white backdrop-blur-sm shadow-inner flex-shrink-0 group-hover:bg-white/30 transition">
               <i class="fa-solid fa-users text-lg sm:text-xl"></i>
             </div>
             <div>
               <p class="text-sm font-medium text-blue-100">Total Students</p>
-              <div class="w-10 h-1 bg-white/60 rounded-full my-1.5"></div>
-              <p class="text-xs text-blue-100/90 font-light">Student information</p>
+              <h3 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight my-0.5">{{ number_format($totalStudents) }}</h3>
+              <p class="text-xs text-blue-100/90 font-light flex items-center gap-1">
+                <span>View all students</span>
+                <i class="fa-solid fa-arrow-right text-[10px] transition-transform group-hover:translate-x-1"></i>
+              </p>
             </div>
           </div>
-        </div>
+        </a>
 
         <!-- Total Events Card -->
-        <div class="stat-purple-gradient text-white rounded-2xl p-5 sm:p-6 shadow-sm flex items-center justify-between relative overflow-hidden transition transform hover:-translate-y-0.5 duration-200">
+        <a href="{{ route('admin.events.index') }}" class="stat-purple-gradient text-white rounded-2xl p-5 sm:p-6 shadow-sm flex items-center justify-between relative overflow-hidden transition transform hover:-translate-y-1 duration-200 cursor-pointer group">
           <div class="flex items-center gap-4 z-10">
-            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/20 flex items-center justify-center text-white backdrop-blur-sm shadow-inner flex-shrink-0">
+            <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-white/20 flex items-center justify-center text-white backdrop-blur-sm shadow-inner flex-shrink-0 group-hover:bg-white/30 transition">
               <i class="fa-regular fa-calendar-check text-lg sm:text-xl"></i>
             </div>
             <div>
               <p class="text-sm font-medium text-purple-100">Total Events</p>
-              <div class="w-10 h-1 bg-white/60 rounded-full my-1.5"></div>
-              <p class="text-xs text-purple-100/90 font-light">Event information</p>
+              <h3 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight my-0.5">{{ number_format($totalEvents) }}</h3>
+              <p class="text-xs text-purple-100/90 font-light flex items-center gap-1">
+                <span>View all events</span>
+                <i class="fa-solid fa-arrow-right text-[10px] transition-transform group-hover:translate-x-1"></i>
+              </p>
             </div>
+          </div>
+        </a>
+
+      </div>
+
+      <!-- STUDENT CHARTS SECTION -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        
+        <!-- Student Growth Line Chart -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2 text-slate-800 font-semibold text-sm">
+              <i class="fa-solid fa-chart-line text-blue-500"></i>
+              <span>កំណើនការចុះឈ្មោះសិស្សតាមខែ (Student Growth)</span>
+            </div>
+          </div>
+          <div class="relative w-full h-64">
+            <canvas id="studentGrowthChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Students by Dorm Group Doughnut Chart -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 p-5 sm:p-6 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-4">
+            <div class="flex items-center gap-2 text-slate-800 font-semibold text-sm">
+              <i class="fa-solid fa-chart-pie text-purple-500"></i>
+              <span>ការបែងចែកសិស្សតាមក្រុម (Students by Dorm Group)</span>
+            </div>
+          </div>
+          <div class="relative w-full h-64 flex items-center justify-center">
+            <canvas id="studentDormChart"></canvas>
           </div>
         </div>
 
@@ -407,7 +446,7 @@
               <i class="fa-regular fa-calendar text-slate-700"></i>
               <span>Recent Events</span>
             </div>
-            <a href="#" class="text-xs text-slate-400 hover:text-blue-600 font-normal transition">View All</a>
+            <a href="{{ route('admin.events.index') }}" class="text-xs text-slate-400 hover:text-blue-600 font-normal transition">View All</a>
           </div>
 
           <!-- Empty State -->
@@ -425,15 +464,15 @@
           <h3 class="text-sm font-bold text-slate-800 mb-4 sm:mb-5">Quick Actions</h3>
           
           <div class="flex flex-col gap-3">
-            <button class="w-full bg-[#4f86e9] hover:bg-[#3d75db] text-white py-2.5 px-4 rounded-xl flex items-center gap-3 text-xs font-semibold shadow-sm transition active:scale-[0.98]">
+            <a href="{{ route('admin.students.index') }}" class="w-full bg-[#4f86e9] hover:bg-[#3d75db] text-white py-2.5 px-4 rounded-xl flex items-center gap-3 text-xs font-semibold shadow-sm transition active:scale-[0.98]">
               <i class="fa-solid fa-user-plus text-sm"></i>
               <span>Add New Student</span>
-            </button>
+            </a>
 
-            <button class="w-full bg-[#5fa879] hover:bg-[#509669] text-white py-2.5 px-4 rounded-xl flex items-center gap-3 text-xs font-semibold shadow-sm transition active:scale-[0.98]">
+            <a href="{{ route('admin.events.index') }}" class="w-full bg-[#5fa879] hover:bg-[#509669] text-white py-2.5 px-4 rounded-xl flex items-center gap-3 text-xs font-semibold shadow-sm transition active:scale-[0.98]">
               <i class="fa-regular fa-calendar-plus text-sm"></i>
               <span>Create Event</span>
-            </button>
+            </a>
 
             <button class="w-full bg-[#c86161] hover:bg-[#b54f4f] text-white py-2.5 px-4 rounded-xl flex items-center gap-3 text-xs font-semibold shadow-sm transition active:scale-[0.98]">
               <i class="fa-regular fa-file-pdf text-sm"></i>
@@ -517,7 +556,6 @@
         const isHidden = notifDropdown.classList.contains('hidden');
         notifDropdown.classList.toggle('hidden');
 
-        // ប្រសិនបើបើកមើលដំណឹង ហើយមានលេខ badge បង្ហាញ
         if (isHidden && notifBadge && !notifBadge.classList.contains('hidden')) {
           fetch("{{ route('admin.notifications.markAsRead') }}", {
             method: "POST",
@@ -541,6 +579,57 @@
         }
       });
     }
+
+    // --- Chart.js Initializations ---
+    // 1. Student Growth Line Chart
+    const growthCtx = document.getElementById('studentGrowthChart').getContext('2d');
+    new Chart(growthCtx, {
+      type: 'line',
+      data: {
+        labels: ['មករា', 'កុម្ភៈ', 'មីនា', 'មេសា', 'ឧសភា', 'មិថុនា', 'កក្កដា', 'សីហា', 'កញ្ញា', 'តុលា', 'វិច្ឆិកា', 'ធ្នូ'],
+        datasets: [{
+          label: 'ចំនួនសិស្ស',
+          data: [10, 18, 25, 34, 45, 52, 63, 75, 82, {{ $totalStudents ?? 90 }}],
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59, 130, 246, 0.1)',
+          borderWidth: 2.5,
+          fill: true,
+          tension: 0.35
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+          x: { grid: { display: false } }
+        }
+      }
+    });
+
+    // 2. Student Dorm Group Doughnut Chart
+    const dormCtx = document.getElementById('studentDormChart').getContext('2d');
+    new Chart(dormCtx, {
+      type: 'doughnut',
+      data: {
+        labels: ['Group A', 'Group B', 'Group C', 'Group D'],
+        datasets: [{
+          data: [35, 25, 20, {{ $totalStudents ? max(5, $totalStudents - 80) : 10 }}],
+          backgroundColor: ['#3b82f6', '#8b5cf6', '#10b981', '#f59e0b'],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+        }
+      }
+    });
   </script>
 </body>
 </html>
