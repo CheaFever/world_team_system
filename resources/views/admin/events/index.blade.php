@@ -134,17 +134,19 @@
           <i class="fa-regular fa-calendar w-4 text-center"></i>
           <span>Meeting of Sunday</span>
         </a>
-          <!-- Meeting of Monday to Wednesday -->
+
+        <!-- Meeting of Monday to Wednesday -->
         <a href="{{ route('meeting-mw.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
           <i class="fa-regular fa-calendar-days w-4 text-center"></i>
           <span>Meeting of Monday to Wednesday</span>
         </a>
 
         <!-- Meeting of Saturday & Sunday -->
-       <a href="{{ route('meeting-sat-sunday.index') }}"class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
+        <a href="{{ route('meeting-sat-sunday.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-[#1a2c63] text-sm font-normal transition duration-150">
           <i class="fa-regular fa-calendar-check w-4 text-center"></i>
           <span>Meeting of Saturday & Sunday</span>
         </a>
+
         <!-- Events (ACTIVE) -->
         <a href="{{ route('admin.events.index') }}" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl bg-[#3b82f6] text-white text-sm font-semibold shadow-sm transition">
           <i class="fa-regular fa-calendar-plus w-4 text-center"></i>
@@ -391,8 +393,9 @@
                   $imgUrl = $event->image ? asset('storage/' . $event->image) : '';
                   $formattedDate = \Carbon\Carbon::parse($event->event_date)->format('M d, Y');
                   $formattedStartTime = \Carbon\Carbon::parse($event->start_time)->format('h:i A');
-                  $formattedEndTime = \Carbon\Carbon::parse($event->end_time)->format('h:i A');$creatorName = $event->creator->full_name ?? $event->creator->username ?? 'Admin';
-                  $descText =$event->description ?? '';
+                  $formattedEndTime = \Carbon\Carbon::parse($event->end_time)->format('h:i A');
+                  $creatorName = $event->creator->full_name ?? $event->creator->username ?? 'Admin';
+                  $descText = $event->description ?? '';
                 @endphp
                 <tr class="hover:bg-slate-50/80 transition">
                   <td class="px-4 py-3">
@@ -405,11 +408,11 @@
                   <td class="px-4 py-3 font-bold text-slate-400 text-xs">#{{ $event->event_ID }}</td>
                   <td class="px-4 py-3 font-bold text-slate-900">{{ $event->type_of_event }}</td>
                   <td class="px-4 py-3 text-xs text-slate-700">{{ $formattedDate }}</td>
-                  <td class="px-4 py-3 text-xs text-indigo-700 font-bold whitespace-nowrap">{{ $formattedStartTime }} - {{$formattedEndTime }}</td>
+                  <td class="px-4 py-3 text-xs text-indigo-700 font-bold whitespace-nowrap">{{ $formattedStartTime }} - {{ $formattedEndTime }}</td>
                   <td class="px-4 py-3 text-xs text-slate-700">{{ $creatorName }}</td>
                   <td class="px-4 py-3 text-center whitespace-nowrap">
                     <div class="flex items-center justify-center gap-2">
-                      <button type="button" onclick="exportSingleEventPDF('{{ $event->event_ID }}', '{{ addslashes($event->type_of_event) }}', '{{ addslashes($descText) }}', '{{$formattedDate }}', '{{ $formattedStartTime }}', '{{$formattedEndTime }}', '{{ addslashes($creatorName) }}', '{{$imgUrl }}')" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white font-semibold text-xs transition">Poster PDF</button>
+                      <button type="button" onclick="exportSingleEventPDF({{ json_encode($event->event_ID) }}, {{ json_encode($event->type_of_event) }}, {{ json_encode($descText) }}, {{ json_encode($formattedDate) }}, {{ json_encode($formattedStartTime) }}, {{ json_encode($formattedEndTime) }}, {{ json_encode($creatorName) }}, {{ json_encode($imgUrl) }})" class="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-600 hover:text-white font-semibold text-xs transition">Poster PDF</button>
                       <button type="button" onclick="openEditModal({{ json_encode($event) }})" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-600 hover:bg-amber-600 hover:text-white font-semibold text-xs transition">Edit</button>
                       <form action="{{ route('admin.events.destroy', $event->event_ID) }}" method="POST" onsubmit="return confirm('តើអ្នកពិតជាចង់លុប Event នេះមែនទេ?');" class="inline">
                         @csrf 
@@ -631,7 +634,6 @@
     }
 
     function openEditModal(event) {
-      // ⚠️ ដាក់ URL ឱ្យចំ /admin/events/{id} ព្រោះ Folder ស្ថិតក្នុង admin ហើយ Route នៅក្រោម admin group
       document.getElementById('editForm').action = "{{ url('admin/events') }}/" + event.event_ID;
       document.getElementById('edit_type_of_event').value = event.type_of_event || '';
       document.getElementById('edit_event_date').value = event.event_date ? event.event_date.split('T')[0] : '';
@@ -645,97 +647,247 @@
       document.getElementById(modalId).classList.add('hidden');
     }
 
-    // --- PDF EXPORT FUNCTIONS (Poster & All Events) ---
+    window.addEventListener('click', (e) => {
+      ['createModal', 'editModal'].forEach(id => {
+        const modal = document.getElementById(id);
+        if (e.target === modal) {
+          modal.classList.add('hidden');
+        }
+      });
+    });
+
+    // --- PDF EXPORT FUNCTIONS (Modern & Attractive Event Poster) ---
     function exportSingleEventPDF(id, type, desc, date, startTime, endTime, organizer, imageUrl) {
       const { jsPDF } = window.jspdf;
-      const doc = new jsPDF();
+      const doc = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
 
-      const generatePDF = (imgData) => {
-        doc.setFillColor(16, 28, 66);
-        doc.rect(0, 0, 210, 45, 'F');
+      const logoUrl = "{{ asset('images/Logo WT.png') }}";
 
-        doc.setTextColor(255, 255, 255);
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(20);
-        doc.text("WT WORLD TEAM DOM", 14, 20);
-
-        doc.setFontSize(11);
-        doc.setTextColor(148, 163, 184);
-        doc.text("OFFICIAL EVENT POSTER", 14, 29);
-
-        doc.setFontSize(10);
-        doc.text("Event ID: #" + id, 196, 20, { align: 'right' });
-        doc.text("Date: " + new Date().toLocaleDateString(), 196, 29, { align: 'right' });
-
-        let startY = 55;
-        if (imgData) {
-          try {
-            doc.addImage(imgData, 'JPEG', 35, startY, 140, 75);
-            doc.setDrawColor(203, 213, 225);
-            doc.rect(35, startY, 140, 75);
-            startY += 85;
-          } catch (e) {
-            startY += 10;
-          }
-        } else {
-          startY += 10;
-        }
-
-        doc.setFont("helvetica", "bold");
-        doc.setFontSize(22);
-        doc.setTextColor(16, 28, 66);
-        doc.text(type, 105, startY, { align: 'center' });
-        startY += 8;
-
-        doc.setDrawColor(59, 130, 246);
-        doc.setLineWidth(1.5);
-        doc.line(70, startY, 140, startY);
-        startY += 12;
-
-        const details = [
-          ["Event Date:", date],
-          ["Time Schedule:", startTime + " - " + endTime],
-          ["Organizer:", organizer],
-          ["Description:", desc || "No description provided"]
-        ];
-
-        let currentY = startY;
-        details.forEach(item => {
-          doc.setFont("helvetica", "bold");
-          doc.setFontSize(11);
-          doc.setTextColor(30, 41, 59);
-          doc.text(item[0], 25, currentY);
-
-          doc.setFont("helvetica", "normal");
-          doc.setTextColor(71, 85, 105);
-          const splitText = doc.splitTextToSize(item[1], 120);
-          doc.text(splitText, 65, currentY);
-          currentY += (splitText.length * 7) + 4;
+      const loadImageAsBase64 = (url) => {
+        return new Promise((resolve) => {
+          if (!url) return resolve(null);
+          const img = new Image();
+          img.crossOrigin = 'Anonymous';
+          img.onload = function () {
+            try {
+              const canvas = document.createElement('canvas');
+              canvas.width = img.naturalWidth || img.width;
+              canvas.height = img.naturalHeight || img.height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0);
+              resolve({
+                dataUrl: canvas.toDataURL('image/png'),
+                width: canvas.width,
+                height: canvas.height
+              });
+            } catch (e) {
+              resolve(null);
+            }
+          };
+          img.onerror = () => resolve(null);
+          img.src = url;
         });
-
-        doc.setFontSize(9);
-        doc.setTextColor(148, 163, 184);
-        doc.text("WT World Team Dom Administration System", 105, 285, { align: 'center' });
-
-        doc.save(`Event_Poster_${id}.pdf`);
       };
 
-      if (imageUrl) {
-        const img = new Image();
-        img.crossOrigin = 'Anonymous';
-        img.onload = function() {
-          const canvas = document.createElement('canvas');
-          canvas.width = img.naturalWidth || img.width;
-          canvas.height = img.naturalHeight || img.height;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0);
-          generatePDF(canvas.toDataURL('image/jpeg', 0.9));
-        };
-        img.onerror = () => generatePDF(null);
-        img.src = imageUrl;
-      } else {
-        generatePDF(null);
-      }
+      Promise.all([loadImageAsBase64(imageUrl), loadImageAsBase64(logoUrl)]).then(([eventImg, logoImg]) => {
+        const pageW = 210;
+        const pageH = 297;
+
+        // 1. Soft Background & Decorative Outer Frame
+        doc.setFillColor(248, 250, 252);
+        doc.rect(0, 0, pageW, pageH, 'F');
+
+        // Subtle decorative corner circles
+        doc.setFillColor(239, 246, 255);
+        doc.circle(195, 250, 45, 'F');
+        doc.circle(15, 275, 30, 'F');
+
+        // 2. Modern Layered Header Banner
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, 0, pageW, 44, 'F');
+
+        // Accent stripe under header
+        doc.setFillColor(59, 130, 246);
+        doc.rect(0, 44, pageW, 2.5, 'F');
+        doc.setFillColor(99, 102, 241);
+        doc.rect(130, 44, 80, 2.5, 'F');
+
+        // Logo Circle in Header
+        if (logoImg) {
+          doc.setFillColor(255, 255, 255);
+          doc.circle(24, 22, 11, 'F');
+          doc.addImage(logoImg.dataUrl, 'PNG', 14.5, 12.5, 19, 19);
+        } else {
+          doc.setFillColor(59, 130, 246);
+          doc.circle(24, 22, 10, 'F');
+          doc.setTextColor(255, 255, 255);
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(11);
+          doc.text("WT", 24, 23.5, { align: 'center' });
+        }
+
+        // Organization Title & Subtitle
+        doc.setTextColor(255, 255, 255);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(17);
+        doc.text("WT WORLD TEAM DOM", 40, 19);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(9.5);
+        doc.setTextColor(148, 163, 184);
+        doc.text("BUILD YOUR FUTURE  •  OFFICIAL EVENT ANNOUNCEMENT", 40, 26.5);
+
+        // Event ID Pill Badge on Top Right
+        doc.setFillColor(30, 41, 59);
+        doc.roundedRect(156, 11, 40, 10, 5, 5, 'F');
+        doc.setDrawColor(59, 130, 246);
+        doc.setLineWidth(0.4);
+        doc.roundedRect(156, 11, 40, 10, 5, 5, 'S');
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(9.5);
+        doc.setTextColor(96, 165, 250);
+        doc.text(`EVENT #${id}`, 176, 17.5, { align: 'center' });
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8.5);
+        doc.setTextColor(203, 213, 225);
+        doc.text(`Issued: ${new Date().toLocaleDateString()}`, 196, 28, { align: 'right' });
+
+        let cursorY = 56;
+
+        // 3. Hero Poster Image Card (with drop shadow & clean white frame)
+        if (eventImg) {
+          const boxX = 22;
+          const boxW = 166;
+          const boxH = 88;
+
+          // Soft shadow
+          doc.setFillColor(226, 232, 240);
+          doc.roundedRect(boxX + 2, cursorY + 2, boxW, boxH, 5, 5, 'F');
+
+          // White outer card
+          doc.setFillColor(255, 255, 255);
+          doc.setDrawColor(203, 213, 225);
+          doc.setLineWidth(0.5);
+          doc.roundedRect(boxX, cursorY, boxW, boxH, 5, 5, 'FD');
+
+          // Keep aspect ratio centered inside frame
+          const innerPad = 3;
+          const maxW = boxW - innerPad * 2;
+          const maxH = boxH - innerPad * 2;
+          const ratio = Math.min(maxW / eventImg.width, maxH / eventImg.height);
+          const drawW = eventImg.width * ratio;
+          const drawH = eventImg.height * ratio;
+          const drawX = boxX + (boxW - drawW) / 2;
+          const drawY = cursorY + (boxH - drawH) / 2;
+
+          doc.addImage(eventImg.dataUrl, 'PNG', drawX, drawY, drawW, drawH);
+          cursorY += boxH + 12;
+        } else {
+          doc.setFillColor(239, 246, 255);
+          doc.setDrawColor(191, 219, 254);
+          doc.roundedRect(22, cursorY, 166, 36, 5, 5, 'FD');
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(12);
+          doc.setTextColor(59, 130, 246);
+          doc.text("SPECIAL DORMITORY EVENT", 105, cursorY + 20, { align: 'center' });
+          cursorY += 48;
+        }
+
+        // 4. Event Title Section (Centered with modern underline)
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(22);
+        doc.setTextColor(15, 23, 42);
+        const titleLines = doc.splitTextToSize(type.toUpperCase(), 170);
+        doc.text(titleLines, 105, cursorY, { align: 'center' });
+        cursorY += titleLines.length * 9 + 2;
+
+        // Decorative divider
+        doc.setFillColor(59, 130, 246);
+        doc.roundedRect(82, cursorY, 46, 1.8, 1, 1, 'F');
+        cursorY += 10;
+
+        // 5. Three Info Highlight Cards (Date | Time | Organizer)
+        const cardY = cursorY;
+        const cardW = 52;
+        const cardH = 26;
+        const gap = 5;
+        const startX = 22;
+
+        const infoCards = [
+          { label: "EVENT DATE", value: date, accent: [59, 130, 246] },
+          { label: "TIME SCHEDULE", value: `${startTime} - ${endTime}`, accent: [99, 102, 241] },
+          { label: "ORGANIZER", value: organizer, accent: [16, 185, 129] }
+        ];
+
+        infoCards.forEach((card, index) => {
+          const x = startX + index * (cardW + gap);
+
+          doc.setFillColor(255, 255, 255);
+          doc.setDrawColor(226, 232, 240);
+          doc.setLineWidth(0.4);
+          doc.roundedRect(x, cardY, cardW, cardH, 3.5, 3.5, 'FD');
+
+          doc.setFillColor(...card.accent);
+          doc.roundedRect(x, cardY, cardW, 2.5, 1.5, 1.5, 'F');
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(7.5);
+          doc.setTextColor(100, 116, 139);
+          doc.text(card.label, x + cardW / 2, cardY + 9.5, { align: 'center' });
+
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(9.2);
+          doc.setTextColor(15, 23, 42);
+          const valLines = doc.splitTextToSize(card.value, cardW - 6);
+          doc.text(valLines, x + cardW / 2, cardY + 17.5, { align: 'center' });
+        });
+
+        cursorY += cardH + 10;
+
+        // 6. Event Description Box
+        const descText = desc && desc.trim() !== "" ? desc : "Join us for this scheduled event at WT World Team Dom. Please arrive on time and bring your enthusiasm!";
+        const wrappedDesc = doc.splitTextToSize(descText, 152);
+        const descBoxH = Math.max(36, wrappedDesc.length * 6.2 + 20);
+
+        doc.setFillColor(255, 255, 255);
+        doc.setDrawColor(226, 232, 240);
+        doc.setLineWidth(0.4);
+        doc.roundedRect(22, cursorY, 166, descBoxH, 4, 4, 'FD');
+
+        doc.setFillColor(59, 130, 246);
+        doc.roundedRect(22, cursorY, 2.5, descBoxH, 1.5, 1.5, 'F');
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.setTextColor(30, 41, 59);
+        doc.text("EVENT DETAILS & DESCRIPTION", 30, cursorY + 9);
+
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.setTextColor(71, 85, 105);
+        doc.text(wrappedDesc, 30, cursorY + 17);
+
+        // 7. Modern Footer Bar
+        doc.setFillColor(15, 23, 42);
+        doc.rect(0, pageH - 16, pageW, 16, 'F');
+
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(8.5);
+        doc.setTextColor(226, 232, 240);
+        doc.text("WT WORLD TEAM DOM  •  STUDENT DORMITORY MANAGEMENT", 14, pageH - 6.5);
+
+        doc.setFont("helvetica", "normal");
+        doc.setTextColor(148, 163, 184);
+        doc.text("Education is the key to a brighter future", pageW - 14, pageH - 6.5, { align: 'right' });
+
+        doc.save(`Event_Poster_${id}.pdf`);
+      });
     }
 
     function exportAllEventsPDF() {

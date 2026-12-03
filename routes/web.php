@@ -98,3 +98,5 @@ Route::get('/register-student/{student}/edit', [StudentController::class, 'publi
 
 // ៥. Route រក្សាទុកទិន្នន័យដែលបានកែប្រែ
 Route::put('/register-student/{student}', [StudentController::class, 'publicUpdate'])->name('student.public.update');
+Route::post('/admin/students/import-excel', [StudentController::class, 'importExcel'])->name('admin.students.import-excel');
+Route::post('/admin/students/import-photos', [StudentController::class, 'importPhotos'])->name('admin.students.import-photos');

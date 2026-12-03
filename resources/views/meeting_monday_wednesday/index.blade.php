@@ -170,7 +170,7 @@
           <span>Meeting of Sat & Sun</span>
         </a>
 
-        <a href="#" class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 text-sm font-medium transition-all duration-200">
+          <a href="{{ route('admin.events.index') }}"class="flex items-center gap-3.5 px-4 py-2.5 rounded-xl text-slate-300 hover:text-white hover:bg-white/10 text-sm font-medium transition-all duration-200">
           <i class="fa-regular fa-calendar-plus w-4 text-center text-slate-400"></i>
           <span>Events</span>
         </a>
